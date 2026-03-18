@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Bhai Simulator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Kalam:wght@400;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: #0e0e0e;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2.5rem 1rem 1.5rem;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .bg-dots {
+      position: fixed;
+      inset: 0;
+      background-image: radial-gradient(circle, rgba(255,255,255,0.07) 1.2px, transparent 1.2px);
+      background-size: 26px 26px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 560px;
+      position: relative;
+      z-index: 1;
+      flex: 1;
+    }
+
+    .title-block {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .eyebrow {
+      font-family: 'Kalam', cursive;
+      font-size: 14px;
+      color: rgba(255,255,255,0.45);
+      margin-bottom: 6px;
+    }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: 48px;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1;
+    }
+
+    h1 span { color: #e05a2b; }
+
+    .sub {
+      font-family: 'Kalam', cursive;
+      font-size: 14px;
+      color: rgba(255,255,255,0.4);
+      margin-top: 8px;
+    }
+
+    /* loading state */
+    .loading-state {
+      font-family: 'Kalam', cursive;
+      font-size: 16px;
+      color: rgba(255,255,255,0.3);
+      text-align: center;
+      padding: 2rem 0;
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.3; }
+      50%       { opacity: 0.8; }
+    }
+
+    .error-state {
+      font-family: 'Kalam', cursive;
+      font-size: 15px;
+      color: #e05a2b;
+      text-align: center;
+      padding: 1rem;
+      border: 1px dashed #e05a2b;
+      border-radius: 10px;
+      line-height: 1.6;
+    }
+
+    .message-card {
+      width: 100%;
+      background: #1a1a1a;
+      border: 0.5px solid rgba(255,255,255,0.1);
+      border-radius: 18px;
+      padding: 2.25rem 2rem 1.75rem;
+      margin-bottom: 1.75rem;
+      min-height: 160px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .message-card.pop {
+      animation: popIn 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes popIn {
+      0%   { transform: scale(0.9) translateY(6px); opacity: 0.3; }
+      100% { transform: scale(1)   translateY(0);   opacity: 1;   }
+    }
+
+    .bhai-tag {
+      font-family: 'Syne', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: #e05a2b;
+      border: 1px solid #e05a2b;
+      border-radius: 4px;
+      padding: 2px 7px;
+      display: inline-block;
+      margin-bottom: 14px;
+      width: fit-content;
+    }
+
+    .message-text {
+      font-family: 'Kalam', cursive;
+      font-size: 26px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.45;
+    }
+
+    .message-counter {
+      margin-top: 14px;
+      font-family: 'Syne', sans-serif;
+      font-size: 11px;
+      color: rgba(255,255,255,0.25);
+    }
+
+    .empty-state {
+      font-family: 'Kalam', cursive;
+      font-size: 20px;
+      color: rgba(255,255,255,0.25);
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    .dice-btn {
+      background: #e05a2b;
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 15px 40px;
+      font-family: 'Syne', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: transform 0.12s, background 0.15s;
+      letter-spacing: 0.02em;
+    }
+
+    .dice-btn:hover    { background: #c44a1f; }
+    .dice-btn:active   { transform: scale(0.95); }
+    .dice-btn:disabled { background: #555; cursor: not-allowed; }
+
+    .dice-icon { width: 22px; height: 22px; }
+
+    .dice-btn.rolling .dice-icon {
+      animation: rollDice 0.38s ease-in-out;
+    }
+
+    @keyframes rollDice {
+      0%   { transform: rotate(0deg)   scale(1);    }
+      40%  { transform: rotate(180deg) scale(1.35); }
+      100% { transform: rotate(360deg) scale(1);    }
+    }
+
+    .roll-count {
+      margin-top: 1rem;
+      font-family: 'Syne', sans-serif;
+      font-size: 12px;
+      color: rgba(255,255,255,0.25);
+    }
+
+    .roll-count b { color: #e05a2b; }
+
+    footer {
+      position: relative;
+      z-index: 1;
+      margin-top: 2.5rem;
+      text-align: center;
+      font-family: 'Syne', sans-serif;
+      font-size: 11px;
+      color: rgba(255,255,255,0.2);
+      letter-spacing: 0.06em;
+    }
+
+    footer span { color: #e05a2b; font-weight: 700; }
+  </style>
+</head>
+<body>
+
+  <div class="bg-dots"></div>
+
+  <div class="content">
+    <div class="title-block">
+      <p class="eyebrow">yes, these are YOUR messages 👀</p>
+      <h1>Bhai <span>Simulator</span></h1>
+      <p class="sub">a collection of things you actually said. documented. archived. eternal.</p>
+    </div>
+
+    <div class="message-card" id="message-card">
+      <div class="loading-state">loading bhai messages...</div>
+    </div>
+
+    <button class="dice-btn" id="dice-btn" disabled>
+      <svg class="dice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="2" width="20" height="20" rx="3"/>
+        <circle cx="8"  cy="8"  r="1.2" fill="currentColor" stroke="none"/>
+        <circle cx="16" cy="8"  r="1.2" fill="currentColor" stroke="none"/>
+        <circle cx="8"  cy="16" r="1.2" fill="currentColor" stroke="none"/>
+        <circle cx="16" cy="16" r="1.2" fill="currentColor" stroke="none"/>
+        <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>
+      </svg>
+      Roll Bhai
+    </button>
+
+    <p class="roll-count" id="roll-count"></p>
+  </div>
+
+  <footer>
+    built with 🧡 by bhai &mdash; <span>Apurv</span>
+  </footer>
+
+  <script>
+    let messages = [];
+    let rollCount = 0;
+    let lastIndex = -1;
+
+    // ── Load messages.csv on page start ──────────────────────────
+    async function loadMessages() {
+      try {
+        const res = await fetch('messages.csv');
+        if (!res.ok) throw new Error('Could not load messages.csv');
+        const text = await res.text();
+
+        messages = text
+          .split('\n')
+          .map(l => l.trim().replace(/^"|"$/g, ''))   // strip surrounding quotes
+          .filter(l => l && l.toLowerCase() !== 'message'); // skip empty + header
+
+        if (messages.length === 0) throw new Error('No messages found in CSV');
+
+        // Ready
+        const card = document.getElementById('message-card');
+        card.innerHTML = '<div class="empty-state">press the dice<br>agar himmat hai toh 😏</div>';
+
+        const btn = document.getElementById('dice-btn');
+        btn.disabled = false;
+        btn.onclick = rollMessage;
+
+        document.getElementById('roll-count').innerHTML =
+          '<b>' + messages.length + '</b> messages in the vault';
+
+      } catch (err) {
+        document.getElementById('message-card').innerHTML =
+          '<div class="error-state">' +
+          '⚠️ Could not load messages.csv<br>' +
+          '<small style="opacity:0.7">' + err.message + '<br>Make sure messages.csv is in the same folder</small>' +
+          '</div>';
+        console.error(err);
+      }
+    }
+
+    // ── Roll a random message ─────────────────────────────────────
+    function rollMessage() {
+      const btn     = document.getElementById('dice-btn');
+      const card    = document.getElementById('message-card');
+      const counter = document.getElementById('roll-count');
+
+      btn.classList.add('rolling');
+      setTimeout(() => btn.classList.remove('rolling'), 400);
+
+      let idx;
+      do { idx = Math.floor(Math.random() * messages.length); }
+      while (idx === lastIndex && messages.length > 1);
+      lastIndex = idx;
+      rollCount++;
+
+      card.classList.remove('pop');
+      void card.offsetWidth;
+      card.classList.add('pop');
+
+      card.innerHTML =
+        '<div class="bhai-tag">bhai once said</div>' +
+        '<div class="message-text">"' + messages[idx].replace(/"/g, '&quot;') + '"</div>' +
+        '<div class="message-counter">roll #' + rollCount + '</div>';
+
+      counter.innerHTML =
+        'rolled <b>' + rollCount + '</b> time' + (rollCount === 1 ? '' : 's') +
+        ' &nbsp;·&nbsp; ' + messages.length + ' messages in the vault';
+    }
+
+    loadMessages();
+  </script>
+
+</body>
+</html>
